@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>Excel Motion | UltraMotion by Siyuan Sun (Miles)</title>
+<style>html,body{margin:0;background:#141d1a}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style></head>
+<body><canvas></canvas>
+<script src="lib/infographic/units.js"></script>
+<script>
+const U = Units, { seg, oc, io, cl, lerp } = U;
+window.__scene = (D => {
+  const W = 1080, H = 1920, E = U.create({ width: W, height: H });
+  const GROUND = '#141d1a', NOTE = '#e8e0cb', DIM = '#34413c', ACC = '#f2b33d', MUTE = 'rgba(232,224,203,.55)', SERIF = U.SERIF;
+  const {N,cats,beats,compare:[a,b]}=D, amount=v=>v.toLocaleString('en-US')+' '+D.unit;
+  const use={rest:D.cnt[0],main:D.cnt[1]}, by=Object.fromEntries(D.rows.map((n,i)=>['c'+i,n]));
+  const firstN=a.n,secondN=b.n, notes=U.list(use,'use');
+  U.mark(notes,'cat',by,u=>u.use==='rest');
+  for(let i=0;i<secondN;i++)notes.push({use:null,second:true});
+  const C=U.crowd(notes);
+  // ---- where the notes lie ----
+  const cell = 52, ch = 36, sz = 44;
+  const k0 = C.state(.3, U.grid(N, { x: 540, y: 1220, cols: 18, cell, ch, size: sz, anchor: 'c' }), { by: u => u.use ? 'all' : null, stagger: 1.6, dur: .9, wave: '-y', enter: { dx: 0, dy: -120 } });
+  const ncols=Math.max(9,Math.ceil(Math.max(...D.cnt)/38)),step=Math.min(40,360/ncols);
+  const k1 = C.state(5.0, U.side(use, { box: [170, 760, 910, 1660], cell: step, ch: 26, size: Math.min(34,step*.85), cols: ncols }), { by: u => u.use, dur: 1.4, stagger: 1.2 });
+  const reserveCols=Math.max(5,Math.ceil(use.main/42));
+  const barLines=Math.max(4,Math.min(8,Math.ceil(Math.max(...D.rows)/29)));
+  const barCell=Math.min(30,Math.floor((984-96-reserveCols*30-160)/Math.ceil(Math.max(...D.rows)/barLines)));
+  const rowsLay=U.rows(by,{x:96,y:676,cell:barCell,ch:Math.min(21,96/barLines),size:Math.min(26,barCell*.87,133/barLines),lines:barLines,gap:Math.min(68,144-Math.min(21*barLines,96))});
+  rowsLay.main=U.grid(use.main,{x:984,y:1720,cols:reserveCols,cell:30,ch:21,size:26,anchor:'br'});
+  const k2 = C.state(13.6, rowsLay, { by: u => u.use === 'main' ? 'main' : u.cat, dur: 1.5, stagger: 1.3, arc: .3 });
+  const countCols=Math.max(10,Math.ceil(firstN/38)),cw=Math.min(36,370/countCols);
+  const cmp=U.side({first:firstN,second:secondN},{box:[96,700,984,1640],cell:cw,ch:25,size:Math.min(31,cw*.86),cols:countCols});
+  const k3 = C.state(26.4, cmp, { by: u => u.second ? 'second' : 'first', order: u => u.i, dur: 1.5, stagger: 1.4, exit: { dx: 0, dy: 160 }, enter: { dx: 220, dy: -200 } });
+  const gapN = firstN - secondN;                                                              // the first notes standing above the second pile
+  const leading = u => !u.second && u.i >= secondN && u.i < firstN;
+
+  const spot = U.spotlight([
+    [6.8, 9.6, u => u.use === 'rest'],
+    [9.8, 13.0, u => u.use === 'main'],
+    [16.0, 19.8, u => u.cat === 'c0'],
+    [20.0, 23.6, u => u.cat === 'c1'],
+    [31.6, 38.5, leading],
+  ]);
+
+  const ranges=[[.5,4.8],[6.8,9.6],[9.8,13],[16,19.8],[20,23.6],[27.8,31.4],[31.6,39]];
+  beats.forEach((b,i)=>b.t=ranges[i]);
+  const beatA = (b, t) => seg(t, b.t[0], b.t[0] + .5) * (1 - seg(t, b.t[1] - .4, b.t[1]));
+
+  const draw = (c, t) => {
+    beats.forEach((b, i) => { const a = beatA(b, t); if (a <= 0) return; const r = (1 - oc(a)) * 16;
+      if (b.v == null) { U.text(c, b.line, 96, 250 + r, { size: 78, weight: 900, font: SERIF, color: NOTE, a, lineHeight: 1.3 }); return; }
+      U.text(c, b.line, 96, 190 + r, { size: 44, weight: 800, font: SERIF, color: i ? ACC : NOTE, a });
+      const w = U.counter(c, b.v, { x: 92, y: 360 + r, size: 150, color: i ? ACC : NOTE, a, font: U.SANS, weight: 700 });
+      U.text(c, D.unit, 104 + w, 356 + r, { size: 56, weight: 700, color: i ? ACC : NOTE, a });
+      U.text(c, b.sub, 96, 440 + r, { size: 32, weight: 500, color: MUTE, a }); });
+    U.legend(c, D.legend, { x: 96, y: 560, shape: 'note', size: 54, color: NOTE, ink: MUTE, text: 30, a: seg(t, 2.2, 2.8) * (1 - seg(t, 38, 39)) });
+
+    C.draw(c, t, { shape: 'note', color: (u, tt) => spot.color(u, tt, { ink: NOTE, dim: DIM, accent: ACC }), front: (u, tt) => spot.k(u, tt) > 0 });
+
+    // spent / kept piles
+    const a1 = seg(t, 6.4, 6.9) * (1 - seg(t, 13.2, 13.6));
+    if (a1 > 0) U.tags(c, ['rest','main'].map((k,i) => ({ box: C.target(k, k1), value: amount(D.values[i]), text: D.names[i], size: 54, label: 28, stack: true,
+      color: spot.k({ use: k }, t) > .5 ? ACC : NOTE, labelColor: MUTE, a: a1 })));
+    // what the spent notes bought: a name over each bar, the amount after it
+    const a2 = seg(t, 15.0, 15.6) * (1 - seg(t, 26.2, 26.7));
+    if (a2 > 0) { cats.forEach(([k, v],i) => { const b = C.target("c"+i, k2), lit = spot.k({ cat: "c"+i }, t), col = U.mix('#e8e0cb', '#f2b33d', lit);
+        U.text(c, k, 96, b.y0 - 14, { size: 28, weight: 700, color: col, a: a2 });
+        U.text(c, amount(v), b.x1 + 14, b.y1 - 20, { size: 26, weight: 600, font: U.SANS, color: lit > .3 ? col : MUTE, a: a2 }); });
+      const kb = C.target('main', k2); U.text(c, D.names[1]+' '+amount(D.values[1]), kb.x1, kb.y0 - 14, { size: 28, weight: 700, color: MUTE, align: 'right', a: a2 }); }
+    // the comparison
+    const a3 = seg(t, 28.2, 28.8);
+    if (a3 > 0) { const cb = C.target('first', k3), rb = C.target('second', k3);
+      U.tag(c, cb, { value: amount(a.value), text: a.key, size: 44, label: 26, color: NOTE, labelColor: MUTE, side: 'below', stack: true, a: a3 });
+      U.tag(c, rb, { value: amount(b.value), text: b.key, size: 44, label: 26, color: NOTE, labelColor: MUTE, side: 'below', stack: true, a: a3 });
+      const g = seg(t, 32.2, 32.8);                                                         // a dashed line at the second pile's top, across to the first pile
+      if (g > 0 && gapN>0) { c.save(); c.globalAlpha = g; c.strokeStyle = ACC; c.lineWidth = 3; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(rb.x1, rb.y0 - 4); c.lineTo(lerp(rb.x1, cb.x0, io(g)), rb.y0 - 4); c.stroke(); c.restore();
+        U.text(c, amount(a.value-b.value), cb.x1 + 18, (cb.y0 + rb.y0) / 2 + 14, { size: Math.min(40,245/amount(a.value-b.value).length), weight: 800, font: U.SANS, color: ACC, a: seg(t, 32.8, 33.3) }); } }
+
+    U.source(c, D.source, { x: 96, y: 1840, size: 22, color: 'rgba(232,224,203,.38)' });
+    U.finish(c, t, { grain: .06, vignette: .3 });
+  };
+
+  return U.scene(E,draw,{duration:39.5,background:GROUND});
+})(window.motionData);
+</script></body></html>

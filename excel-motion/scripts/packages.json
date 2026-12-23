@@ -1,0 +1,62 @@
+{
+  "@ffmpeg-installer/darwin-arm64": {
+    "version": "4.1.5",
+    "url": "https://registry.npmjs.org/@ffmpeg-installer/darwin-arm64/-/darwin-arm64-4.1.5.tgz",
+    "hash": "sha512-hYqTiP63mXz7wSQfuqfFwfLOfwwFChUedeCVKkBtl/cliaTM7/ePI9bVzfZ2c+dWu3TqCwLDRWNSJ5pqZl8otA==",
+    "size": 36767761
+  },
+  "@ffmpeg-installer/darwin-x64": {
+    "version": "4.1.0",
+    "url": "https://registry.npmjs.org/@ffmpeg-installer/darwin-x64/-/darwin-x64-4.1.0.tgz",
+    "hash": "sha512-Z4EyG3cIFjdhlY8wI9aLUXuH8nVt7E9SlMVZtWvSPnm2sm37/yC2CwjUzyCQbJbySnef1tQwGG2Sx+uWhd9IAw==",
+    "size": 70991058
+  },
+  "@ffprobe-installer/darwin-arm64": {
+    "version": "5.0.1",
+    "url": "https://registry.npmjs.org/@ffprobe-installer/darwin-arm64/-/darwin-arm64-5.0.1.tgz",
+    "hash": "sha512-vwNCNjokH8hfkbl6m95zICHwkSzhEvDC3GVBcUp5HX8+4wsX10SP3B+bGur7XUzTIZ4cQpgJmEIAx6TUwRepMg==",
+    "size": 18188127
+  },
+  "@ffprobe-installer/darwin-x64": {
+    "version": "5.1.0",
+    "url": "https://registry.npmjs.org/@ffprobe-installer/darwin-x64/-/darwin-x64-5.1.0.tgz",
+    "hash": "sha512-J+YGscZMpQclFg31O4cfVRGmDpkVsQ2fZujoUdMAAYcP0NtqpC49Hs3SWJpBdsGB4VeqOt5TTm1vSZQzs1NkhA==",
+    "size": 78741478
+  },
+  "playwright-core": {
+    "version": "1.66.1",
+    "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.1.tgz",
+    "hash": "sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==",
+    "size": 14151675
+  },
+  "@fontsource-variable/noto-sans-sc": {
+    "version": "5.3.2",
+    "url": "https://registry.npmjs.org/@fontsource-variable/noto-sans-sc/-/noto-sans-sc-5.3.2.tgz",
+    "hash": "sha512-mb8U97YKhpQdxfVJMRQr0jVWtP5yXObNSHzKTQ4NzwOd/A20pi0cOl1UFX1ZffqQ+HkBu/WplAZtMN/yjh4P8A==",
+    "size": 4872931
+  },
+  "fflate": {
+    "version": "0.8.4",
+    "url": "https://registry.npmjs.org/fflate/-/fflate-0.8.4.tgz",
+    "hash": "sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==",
+    "size": 836063
+  },
+  "@xmldom/xmldom": {
+    "version": "0.9.12",
+    "url": "https://registry.npmjs.org/@xmldom/xmldom/-/xmldom-0.9.12.tgz",
+    "hash": "sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==",
+    "size": 440251
+  },
+  "@ffmpeg-installer/win32-x64": {
+    "version": "4.1.0",
+    "url": "https://registry.npmjs.org/@ffmpeg-installer/win32-x64/-/win32-x64-4.1.0.tgz",
+    "hash": "sha512-Drt5u2vzDnIONf4ZEkKtFlbvwj6rI3kxw1Ck9fpudmtgaZIHD4ucsWB2lCZBXRxJgXR+2IMSti+4rtM4C4rXgg==",
+    "size": 64459466
+  },
+  "@ffprobe-installer/win32-x64": {
+    "version": "5.1.0",
+    "url": "https://registry.npmjs.org/@ffprobe-installer/win32-x64/-/win32-x64-5.1.0.tgz",
+    "hash": "sha512-jMGYeAgkrdn4e2vvYt/qakgHRE3CPju4bn5TmdPfoAm1BlX1mY9cyMd8gf5vSzI8gH8Zq5WQAyAkmekX/8TSTg==",
+    "size": 80995972
+  }
+}

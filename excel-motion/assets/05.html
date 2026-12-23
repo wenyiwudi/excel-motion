@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>Excel Motion | UltraMotion by Siyuan Sun (Miles)</title>
+<style>html,body{margin:0;background:#f2eee6}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style></head>
+<body><canvas></canvas>
+<script src="lib/data-story/trend.js"></script>
+<script>
+const T = Trend, { seg, oc, io, cl, lerp } = T;
+window.__scene = (D => {
+  const S = D.series, B = Object.fromEntries(S), W = 1080, H = 1920;
+  const PAPER = '#f2eee6', INK = '#1b1a18', GREY = '#c4bcae', RED = '#c8372d', MUTE = 'rgba(27,26,24,.5)', SERIF = '"Songti SC", "STSong", serif';
+  const E=T.create({width:W,height:H,time:[
+    [0,1],[2.6,1.5],[5,2.5],[8,4],[10,6],[12,6],[14.6,6.6],[16,7],[17.6,9],[19.6,9],
+    [22.2,10.2],[23.6,11],[25.7,12],[27.6,13],[36,13]]});
+  const box=[100,700,905,1590],DE=D.detail,{peakM,beats,flags}=D;
+  const times=[[0,4.6],[5.5,9.3],[9.5,13.6],[14.4,16.9],[17.1,20.8],[21.4,24],[24.2,25.65],[25.7,27.6],[27.8,36]];
+  beats.forEach((b,i)=>b.t=times[i]);
+  const beatA = (b, t) => seg(t, b.t[0], b.t[0] + .45) * (1 - seg(t, b.t[1] - .35, b.t[1]));
+  const draw = (c, t) => {
+    const now = E.realAt(t);
+    // the axis follows what is standing: the top grows as the tallest column grows
+    let tallest = 0; S.forEach(([y, v]) => { tallest = Math.max(tallest, v * oc(cl(now - y))); });
+    const F = T.frame({ box, t: [.4,12.6], v: [0, Math.max(1,B[peakM]*.77,tallest*1.1)] });
+    const lit = new Set(); beats.forEach(b => { if (b.years && beatA(b, t) > .5) b.years.forEach(y => lit.add(y)); });
+    const end = seg(t, 29.4, 31.4);                                           // compare peak to December
+
+    const cur = T.current(S, now);
+    c.save(); T.camera(c, { cx: 540, cy: 1590, z: 1 + .045 * io(seg(t, 0, 36)) });              // a slow push in, the whole way
+    T.year(c, cur.t + cl(now - cur.t, 0, .999), { x: 500, y: 1520, size: 400, color: 'rgba(27,26,24,.05)' });
+    T.grid(c, F, { format: v=>v>=10000?+(v/10000).toFixed(1)+'万':String(+v.toFixed(1)), color: 'rgba(27,26,24,.1)', label: 'rgba(27,26,24,.42)', size: 24, minGap: 150, side: 'out' });
+    T.columns(c, S, now, F, { width: .74, color: (y) => lit.has(y) || (end > 0 && (y === peakM || y === 12)) ? RED : y === peakM && t > 13.6 ? '#b0a796' : GREY });
+    // Focused category, same monthly scale
+    const dh = T.line(c, DE, Math.max(1,now-1), F, { color: 'rgba(27,26,24,.75)', width: 3, head: '#1b1a18', glow: false, clip: false });
+    if (dh) {
+      const right=dh.x<775,x=dh.x+(right?13:-13),y=dh.y-14;
+      c.save(); c.font='700 26px '+T.TEXT; c.textAlign=right?'left':'right';
+      c.lineWidth=5;c.lineJoin='round';c.strokeStyle=PAPER;c.strokeText(D.lineLabel,x,y);c.restore();
+      T.text(c,D.lineLabel,x,y,{size:26,weight:700,color:INK,align:right?'left':'right'});
+    }
+    T.timeAxis(c, F, { values: [1,2,3,4,5,6,7,8,9,10,11,12],format:x=>x+'月', color: 'rgba(27,26,24,.45)', size: 26 });
+
+    // December comparison line
+    if (t > 29.4) { const y = F.Y(B[12]), x1 = F.X(12), x0 = lerp(x1, F.X(1) - 8, io(seg(t, 29.4, 31.4)));
+      c.save(); c.strokeStyle = RED; c.lineWidth = 3; c.setLineDash([10, 9]); c.beginPath(); c.moveTo(x1, y); c.lineTo(x0, y); c.stroke(); c.restore(); }
+
+    flags.forEach(f => { const a = oc(seg(t, f.at, f.at + .4)) * (1 - seg(t, f.out - .3, f.out) * (1 - (f.keep || 0))); if (a <= 0) return;
+      T.flag(c, F, f.y, B[f.y], { text: f.text, sub: f.sub, side: f.side, dy: f.sub?f.dy:(f.out===36?f.dy:Math.min(f.dy,683-F.Y(B[f.y]))), a, size: 30, color: RED, dot: 0 }); });
+    c.restore();
+
+    // Monthly total
+    const yr = cur.t, v = cur.v;
+    T.text(c, D.header, 100, 172, { size: 30, weight: 700, color: RED });
+    const w = T.counter(c, Math.round(v), { x: 96, y: 330, size: 168, color: INK, font: T.SANS, weight: 800 });
+    T.text(c, D.unit, 110 + w, 328, { size: 46, weight: 600, color: INK });
+    T.text(c, (D.year?D.year+' 年 ':'')+yr+' 月', 100, 392, { size: 30, weight: 500, color: MUTE });
+
+    beats.forEach(b => { const a = beatA(b, t); if (a <= 0) return; b.text.split('\n').forEach((l, i) => T.text(c, l, 100, 520 + i * 70, { size: 54, weight: 700, font: SERIF, color: INK, a, rise: 14 })); });
+    const a2 = seg(t, 31.0, 31.6);
+    if (a2 > 0) { T.text(c, D.footer[0], 100, 1712, { size: 40, weight: 700, color: RED, a: a2, rise: 10 });
+      T.text(c, D.footer[1], 100, 1772, { size: 40, weight: 700, color: INK, a: seg(t, 31.8, 32.4), rise: 10 }); }
+    T.source(c, D.source, { y: 1850, color: 'rgba(27,26,24,.4)' });
+    T.finish(c, t, { grain: .05, vignette: .12 });
+  };
+
+  return T.scene(E,draw,{duration:36,background:PAPER});
+})(window.motionData);
+</script></body></html>

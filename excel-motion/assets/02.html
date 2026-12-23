@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>Excel Motion • UltraMotion / Siyuan Sun (Miles)</title>
+<style>html,body{margin:0;background:#eeebe4}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style></head>
+<body><canvas></canvas>
+<script src="lib/infographic/units.js"></script>
+<script>
+const U = Units, { seg, oc, io, cl, lerp } = U;
+window.__scene = (D => {
+  const W = 1080, H = 1920, E = U.create({ width: W, height: H });
+  const PAPER = '#eeebe4', INK = '#272b33', DIM = '#cdc8bd', ACC = '#e0622a', MUTE = 'rgba(39,43,51,.55)';
+
+  const {place,age,edu,oldIn,firsts,labels,beats}=D;
+  const [focus,other,third,,last]=labels;
+  const people=U.list(place,'place');
+  for (const h of Object.keys(place)) {
+    const by=Object.fromEntries(labels.map((k,i)=>[k,h==='上半年'?firsts[i]:edu[k]-firsts[i]]));
+    U.mark(people,'edu',by,u=>u.place===h);
+  }
+  for(const u of people){
+    u.age=[other,focus].includes(u.edu)?u.edu:D.rest;
+    u.old=u.edu===focus?'是':'否';
+  }
+  for (const h of Object.keys(place)) if(people.filter(u=>u.place===h&&u.old==='是').length!==oldIn[h]) throw new Error('half-year count');
+  for (const [field,counts] of Object.entries({age,edu,place})) for(const [k,v] of Object.entries(counts)) if(people.filter(u=>u[field]===k).length!==v) throw new Error(k);
+
+  // ---- where they stand ----
+  const C = U.crowd(people);
+  const k0 = C.state(.3, U.grid(100, { x: 540, y: 1200, cols: 10, cell: 80, size: 64, anchor: 'c' }), { stagger: 1.4, dur: .9, wave: 'y' });
+  const placeLay = U.side(place, { box: [110, 900, 970, 1600], cell: 66, size: 56, cols: D.hcols });
+  const k1 = C.state(4.2, placeLay, { by: u => u.place, dur: 1.4, stagger: 1.1 });
+  const k2 = C.state(10.0, U.side(age, { box: [96, 900, 984, 1600], cell: 66, size: 56, cols: D.gcols }), { by: u => u.age, dur: 1.5, stagger: 1.2 });
+  const k3 = C.state(15.6, placeLay, { by: u => u.place, order: u => u.old === '是' ? 1 : 0, dur: 1.5, stagger: 1.1, wave: 'x' });   // the old ones last: they gather on top
+  const eduRows = U.rows(edu, { x: 270, y: 700, cell: D.cell, size: Math.min(47,D.cell*.85), ch: 56, lines: 3, gap: 40 });
+  const k4 = C.state(22.4, eduRows, { by: u => u.edu, dur: 1.5, stagger: 1.2, arc: .3 });
+  const k5 = C.state(32.6, U.grid(100, { x: 540, y: 1200, cols: 10, cell: 80, size: 64, anchor: 'c' }), { dur: 1.5, stagger: 1.0 });   // back where they started
+
+  const spot = U.spotlight([
+    [5.8, 9.8, u => u.place === '上半年'],
+    [11.6, 22.2, u => u.age === focus],                       // stays lit while they walk back to city and village
+    [24.4, 28.4, u => u.edu === last],
+    [28.6, 32.0, u => u.edu === third],
+  ]);
+
+  const times=[[.6,4.6],[5.8,9.9],[11.6,15.6],[17.4,22.2],[24.4,28.4],[28.6,32],[32.4,38]];
+  beats.forEach((b,i)=>b.t=times[i]);
+  const beatA = (b, t) => seg(t, b.t[0], b.t[0] + .5) * (1 - seg(t, b.t[1] - .4, b.t[1]));
+
+  const draw = (c, t) => {
+    // header: the number of the beat, big, and what it counts
+    beats.forEach(b => { const a = beatA(b, t); if (a <= 0) return; const y = 330, r = (1 - oc(a)) * 18;
+      if (b.n != null) { const w = U.counter(c, b.n, { x: 92, y: y + r, size: 200, color: b === beats[0] ? INK : ACC, a });
+        U.text(c, b.unit, 92 + w + 18, y - 6 + r, { size: 58, weight: 700, color: INK, a }); }
+      else U.text(c, b.line, 92, y - 30 + r, { size: 92, weight: 800, color: INK, a, font: U.SANS });
+      if (b === beats[0]) U.text(c, b.line, 96, 140, { size: 40, weight: 700, color: ACC, a });
+      U.text(c, b.sub, 96, 420 + r, { size: 36, weight: 500, color: MUTE, a }); });
+    if (t > 4.6) U.text(c, beats[0].line, 96, 140, { size: 34, weight: 700, color: ACC, a: seg(t, 4.6, 5.2) });
+    U.legend(c, D.legend, { x: 96, y: 600, shape: 'person', size: 46, color: INK, ink: MUTE, text: 32, a: seg(t, 2.0, 2.6) });
+
+    // the crowd
+    C.draw(c, t, { shape: 'person', color: (u, tt) => spot.color(u, tt, { ink: INK, dim: DIM, accent: ACC }), front: (u, tt) => spot.k(u, tt) > 0 });
+
+    // numbers beside the groups, once they have settled
+    const lab = (k, keys, a0, a1, opt = {}) => { const a = seg(t, a0, a0 + .5) * (1 - seg(t, a1 - .4, a1)); if (a <= 0) return;
+      U.tags(c, keys.map(key => Object.assign({ box: C.target(key, k), value: String(opt.value ? opt.value(key) : C.units.filter(u => (opt.by || (u => u.place))(u) === key).length), text: opt.text ? opt.text(key) : key,
+        size: 60, label: 30, color: opt.color ? opt.color(key, t) : INK, labelColor: MUTE, sides: opt.sides || ['below'], stack: true, a }, opt.extra || {})), { frame: [60, 600, 1020, 1790] }); };
+    lab(k1, ['上半年', '下半年'], 5.4, 10.0, { color: k => k === '上半年' ? mixA(t, 5.8, 9.8) : INK });
+    lab(k2, Object.keys(age), 11.2, 15.7, { by: u => u.age, color: k => k === focus ? ACC : INK });
+    lab(k3, ['上半年', '下半年'], 17.2, 22.4, { value: k => `${oldIn[k]} / ${place[k]}`, text: k => D.rates[k], color: () => ACC });
+    // schooling: names on the left, numbers at the end of each bar
+    const ea = seg(t, 23.6, 24.2) * (1 - seg(t, 32.0, 32.5));
+    if (ea > 0) Object.keys(edu).forEach(k => { const b = C.target(k, k4), lit = spot.k({ edu: k }, t);
+      U.text(c, k, 250, b.cy + 12, { size: 34, weight: 700, color: U.mix('#272b33', '#e0622a', lit), align: 'right', a: ea });
+      U.text(c, String(edu[k]), b.x1 + 18, b.cy + 16, { size: 46, weight: 800, font: U.SANS, color: U.mix('#272b33', '#e0622a', lit), a: ea }); });
+
+    U.source(c, D.source, { x: 96, y: 1810, size: 22, color: 'rgba(39,43,51,.42)' });
+    U.finish(c, t, { grain: .045, vignette: .06 });
+  };
+  const mixA = (t, a, b) => U.mix(INK, ACC, seg(t, a, a + .45) * (1 - seg(t, b - .45, b)));
+
+  return U.scene(E, draw, {duration:37, background:PAPER});
+})(window.motionData);
+</script></body></html>

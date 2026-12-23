@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>Excel Motion • UltraMotion / Siyuan Sun (Miles)</title>
+<style>html,body{margin:0;background:#0d1422}canvas{display:block;width:100vw;height:100vh;object-fit:contain}</style></head>
+<body><canvas></canvas>
+<script src="lib/data-story/trend.js"></script>
+<script>
+const T = Trend, { seg, oc, io, cl, lerp } = T;
+window.__scene = (D => {
+  const W = 1080, H = 1920, BG = '#0d1422', RED = '#ef4136', BAR = '#2c3a55', INK = '#eef1f6', DIM = 'rgba(238,241,246,.55)';
+  // The original twelve time cues are untouched. Use the same clock slots for Jan, Mar, May, Jul, Sep and Dec.
+  const DEJP=2023;
+  const anchors=[1990,1995,2000,2003.5,2007,2008.5,2010,2016.5,DEJP,DEJP+2/3,DEJP+4/3,2025];
+  const dates=anchors.map((x,j)=>[x,j+1]);
+  const items=D.genres.map((name,i)=>({name,label:name,series:D.months.map((r,j)=>[anchors[j],r[i]]),color:i===0?RED:BAR,text:i===0?'#fff':INK}));
+  const money=v=>Math.round(v)+' '+D.unit;
+  const [jan,feb,mar,apr,may,jun,jul,aug,sep,oct,nov,dec]=D.months;
+  const E = T.create({ width: W, height: H, time: [
+    [0, 1990], [3.2, 1990], [8.5, 2000], [10.5, 2000], [14.0, 2007], [15.5, 2007], [18.0, 2010], [21.2, 2010], [25.4, DEJP], [28.8, DEJP], [31.0, 2025], [41, 2025]] });
+  const beats = [[0,3.4],[8.5,10.7],[11.2,15.7],[17.8,21.4],[21.8,25],[25.2,29],[31.2,41]].map((t,i)=>({t,l:D.lines[i],pair:i===5}));
+  const beatA = (b, t) => seg(t, b.t[0], b.t[0] + .4) * (1 - seg(t, b.t[1] - .3, b.t[1]));
+  const box = [250, 640, 1000, 1620], top = items.length;
+
+  const draw = (c, t) => {
+    const now = E.realAt(t);
+    const month=T.at(dates,now);
+    T.year(c, month, { format:m=>String(m).padStart(2,'0'), x: 1000, y: 1520, size: 300, align: 'right', color: 'rgba(238,241,246,.06)' });
+    const pairA = beats.filter(b => b.pair).reduce((m, b) => Math.max(m, beatA(b, t)), 0);
+    items.forEach(it => { if (D.pair.includes(it.name)) it.color = pairA > 0 ? `rgba(126,150,196,${.35 + .65 * pairA})` : BAR; });
+    const R = T.race(c, items, now, { box, top, step: .25, size: 34, format: v => money(v), radius: 5, dimText: DIM, text: INK, room: .3 });
+    const cn=T.at(items[0].series,now);
+    const rk=1+items.filter(it=>T.at(it.series,now)>cn).length;
+    // rank numbers down the left
+    for (let i = 0; i < top; i++) T.text(c, String(i + 1), 90, box[1] + (i + .5) * (box[3] - box[1]) / top + 12, { size: 34, weight: 700, color: 'rgba(238,241,246,.28)', align: 'right', font: T.SANS });
+
+    T.text(c, D.header, 80, 172, { size: 30, weight: 700, color: RED });
+    const big = cn >= 1e12, w = T.counter(c, Math.round(cn), { x: 76, y: 320, size: 160, decimals: big ? 2 : 0, color: INK, weight: 800 });
+    T.text(c, D.unit, 76 + w + 18, 316, { size: 48, color: INK });
+    T.text(c, `${D.year?D.year+" 年 ":""}${Math.floor(month)} 月 · 第 ${rk} 名`, 80, 384, { size: 32, weight: 500, color: DIM });
+    beats.forEach(b => { const a = beatA(b, t); if (a <= 0) return; T.text(c, b.l[0], 80, 500, { size: 52, weight: 700, color: INK, a, rise: 12 }); T.text(c, b.l[1], 80, 568, { size: 40, weight: 500, color: DIM, a, rise: 12 }); });
+    // January and December, side by side at the end
+    const ea = seg(t, 32.2, 33.0);
+    if (ea > 0) [['1 月底', jan[0], jan[1]], ['12 月底', dec[0], dec[1]]].forEach(([name, cv, uv], i) => {
+      const y = 1680 + i * 74, M = Math.max(cv, uv), Wb = 520, a = ea * (i ? seg(t, 33.2, 34.0) : 1);
+      T.text(c, name, 80, y + 22, { size: 30, weight: 600, color: DIM, a, baseline: 'middle' });
+      c.save(); c.globalAlpha = a; c.fillStyle = BAR; c.fillRect(250, y + 4, Wb * uv / (M||1), 16); c.fillStyle = RED; c.fillRect(250, y + 24, Wb * cv / (M||1), 16); c.restore();
+      T.text(c, uv?`${Math.round(cv / uv * 100)}%`:'—', 250 + Wb + 24, y + 22, { size: 36, weight: 800, color: i ? RED : INK, a, baseline: 'middle', font: T.SANS }); });
+    if (ea > 0) T.text(c, D.caption, 250, 1650, { size: 22, color: DIM, a: ea, weight: 500 });
+    T.source(c, D.source, { x: 80, y: 1870, color: 'rgba(238,241,246,.36)' });
+    T.finish(c, t, { grain: .05, vignette: .35 });
+  };
+
+  return T.scene(E, draw, {duration:41, background:BG});
+})(window.motionData);
+</script></body></html>
